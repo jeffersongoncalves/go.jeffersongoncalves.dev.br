@@ -25,6 +25,6 @@ USER app
 ENV APP_ENV=production APP_DEBUG=false SERVER_HOST=0.0.0.0 SERVER_PORT=8000 \
     DATABASE_URL=sqlite:storage/database.sqlite SESSION_DRIVER=cookie CACHE_STORE=memory QUEUE_CONNECTION=sync
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://127.0.0.1:8000/up || exit 1
+HEALTHCHECK --interval=30s --timeout=3s --start-period=60s --start-interval=2s CMD wget -qO- http://127.0.0.1:8000/up || exit 1
 # The catalogue is a mirror: migrate, then the sync-projects tick refills it on boot.
 CMD ["sh", "-c", "./app migrate --force && exec ./app"]
