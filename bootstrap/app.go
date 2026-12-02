@@ -8,6 +8,7 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
+	"go.laravel.com/db/postgres"
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/head"
 	"go.laravel.com/inertia"
@@ -49,7 +50,8 @@ func Options() laravel.Options {
 			},
 		},
 
-		Drivers:    []db.Driver{sqlite.Driver},
+		// Postgres too: Kronn injects DATABASE_URL for its provisioned database.
+		Drivers:    []db.Driver{sqlite.Driver, postgres.Driver},
 		Migrations: migrations.All,
 		Schema:     schema.Dumps,
 
