@@ -1,0 +1,161 @@
+package feature_test
+
+import (
+	"testing"
+	"time"
+
+	"go.laravel.com/httpclienttest"
+	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
+
+	"app/actions"
+	"app/models"
+	"app/tests"
+)
+
+func exportRow(id int64, slug, category string, mine bool, stars int64) map[string]any {
+	return map[string]any{
+		"id": id, "slug": slug, "name": slug, "repo": "jeffersongoncalves/" + slug, "category": category,
+		"title": map[string]string{"en": "About " + slug, "pt": "Sobre " + slug}, "topics": []string{"laravel"},
+		"versions": []string{}, "stars": stars, "downloads": 10, "featured": mine, "mine": mine, "indexable": mine,
+		"github_url": "https://github.com/jeffersongoncalves/" + slug,
+	}
+}
+
+var labels = map[string]map[string]string{
+	"filament_plugin": {"en": "Filament Plugin", "pt_BR": "Plugin Filament"},
+	"laravel_package": {"en": "Laravel Package", "pt_BR": "Pacote Laravel"},
+}
+
+func firstPage() httpclienttest.Answer {
+	return httpclienttest.JSON(map[string]any{
+		"data":       []any{exportRow(1, "filament-a", "filament_plugin", true, 50), exportRow(2, "laravel-b", "laravel_package", false, 90)},
+		"next_after": 2,
+		"categories": labels,
+	})
+}
+
+func fake(client *laraveltest.Client, afterZero ...httpclienttest.Answer) *httpclienttest.Fake {
+	if len(afterZero) == 0 {
+		afterZero = []httpclienttest.Answer{firstPage()}
+	}
+
+	return httpclienttest.New(client).
+		Respond("main.test/api/export/projects?after=0", httpclienttest.NewSequence(afterZero...)).
+		Respond("main.test/api/export/projects?after=2", httpclienttest.JSON(map[string]any{
+			"data":       []any{exportRow(3, "filament-c", "filament_plugin", true, 5)},
+			"next_after": nil,
+			"categories": labels,
+		})).
+		Respond("main.test/api/export/projects/*/readme", httpclienttest.JSON(map[string]any{"html": "<h2>Install</h2>"}))
+}
+
+func seed(t *testing.T, client *laraveltest.Client) {
+	t.Helper()
+
+	fake(client)
+	sync(t, client, 3)
+}
+
+func sync(t *testing.T, client *laraveltest.Client, want int) {
+	t.Helper()
+
+	total, err := actions.SyncCatalogue(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total != want {
+		t.Fatalf("synced %d projects, want %d", total, want)
+	}
+}
+
+func TestSyncUpsertsEveryPageAndCountsCategories(t *testing.T) {
+	client := tests.New(t)
+	seed(t, client)
+
+	count, err := model.Query[models.Project]().Count(client.Context())
+	if err != nil || count != 3 {
+		t.Fatalf("projects = %d (%v), want 3", count, err)
+	}
+
+	category, err := model.Query[models.Category]().WhereEq("value", "filament_plugin").First(client.Context())
+	if err != nil || category.Projects != 2 {
+		t.Fatalf("filament_plugin count = %d (%v), want 2", category.Projects, err)
+	}
+}
+
+func TestSyncDeletesRowsTheMainSiteDropped(t *testing.T) {
+	client := tests.New(t)
+	fake(client, firstPage(), httpclienttest.JSON(map[string]any{
+		"data":       []any{exportRow(1, "filament-a", "filament_plugin", true, 50)},
+		"next_after": nil,
+		"categories": labels,
+	}))
+	sync(t, client, 3)
+
+	client.Travel(time.Hour)
+	sync(t, client, 1)
+
+	slugs, err := model.Query[models.Project]().Pluck[string](client.Context(), "slug")
+	if err != nil || len(slugs) != 1 || slugs[0] != "filament-a" {
+		t.Fatalf("projects left = %v (%v), want [filament-a]", slugs, err)
+	}
+}
+
+func TestBareRootRedirectsToThePreferredLocale(t *testing.T) {
+	client := tests.New(t)
+
+	client.WithoutRedirects().WithHeader("Accept-Language", "pt-BR,pt;q=0.9").Get("/").AssertRedirect("/pt_BR")
+	tests.New(t).WithoutRedirects().Get("/").AssertRedirect("/en")
+}
+
+func TestHomeShowsFeaturedProjectsAndStats(t *testing.T) {
+	client := tests.New(t)
+	seed(t, client)
+
+	client.Get("/en").
+		AssertOK().
+		AssertInertia("Home").
+		AssertProp("locale", "en").
+		AssertProp("stats.total", 3).
+		AssertProp("stats.mine", 2).
+		AssertProp("featured.0.slug", "filament-a")
+}
+
+func TestProjectsListsOwnProjectsByDefault(t *testing.T) {
+	client := tests.New(t)
+	seed(t, client)
+
+	client.Get("/en/projects").
+		AssertOK().
+		AssertInertia("Projects/Index").
+		AssertProp("projects.total", 2).
+		AssertProp("projects.data.0.slug", "filament-a").
+		AssertProp("filters.source", "own")
+
+	client.Get("/en/projects?source=all&sort=stars").AssertProp("projects.total", 3).AssertProp("projects.data.0.slug", "laravel-b")
+	client.Get("/en/projects?source=all&cat=laravel_package").AssertProp("projects.total", 1)
+	client.Get("/en/projects?source=all&search=FILAMENT").AssertProp("projects.total", 2)
+	client.Get("/en/projects?source=all&topic=laravel").AssertProp("projects.total", 3)
+	client.Get("/en/projects?source=all&topic=nope").AssertProp("projects.total", 0)
+}
+
+func TestProjectPageDefersTheReadme(t *testing.T) {
+	client := tests.New(t)
+	seed(t, client)
+
+	client.Get("/pt_BR/projects/filament-a").
+		AssertOK().
+		AssertInertia("Projects/Show").
+		AssertProp("project.slug", "filament-a").
+		AssertDeferred("readme").
+		LoadDeferredProps().
+		AssertProp("readme", "<h2>Install</h2>")
+}
+
+func TestUnknownProjectIsNotFound(t *testing.T) {
+	client := tests.New(t)
+
+	client.Get("/en/projects/missing").AssertNotFound()
+	client.Get("/xx/projects").AssertNotFound()
+}
