@@ -22,6 +22,21 @@ func exportRow(id int64, slug, category string, mine bool, stars int64) map[stri
 	}
 }
 
+// post is a blog post with its own body; link is an external site whose empty body PHP sends as [].
+func post() map[string]any {
+	row := exportRow(4, "hello-world", "post", true, 0)
+	row["content"] = map[string]string{"en": "<p>Hello</p>", "pt": "<p>Olá</p>"}
+	row["published_at"] = "2026-11-30T10:00:00Z"
+	return row
+}
+
+func link() map[string]any {
+	row := exportRow(5, "laravel-news", "website", false, 0)
+	row["content"] = []any{}
+	row["docs_url"] = "https://laravel-news.com"
+	return row
+}
+
 var labels = map[string]map[string]string{
 	"filament_plugin": {"en": "Filament Plugin", "pt_BR": "Plugin Filament"},
 	"laravel_package": {"en": "Laravel Package", "pt_BR": "Pacote Laravel"},
@@ -41,9 +56,9 @@ func fake(client *laraveltest.Client, afterZero ...httpclienttest.Answer) *httpc
 	}
 
 	return httpclienttest.New(client).
-		Respond("main.test/api/export/projects?after=0", httpclienttest.NewSequence(afterZero...)).
-		Respond("main.test/api/export/projects?after=2", httpclienttest.JSON(map[string]any{
-			"data":       []any{exportRow(3, "filament-c", "filament_plugin", true, 5)},
+		Respond("main.test/api/export/projects?after=0&scope=all", httpclienttest.NewSequence(afterZero...)).
+		Respond("main.test/api/export/projects?after=2&scope=all", httpclienttest.JSON(map[string]any{
+			"data":       []any{exportRow(3, "filament-c", "filament_plugin", true, 5), post(), link()},
 			"next_after": nil,
 			"categories": labels,
 		})).
@@ -54,7 +69,7 @@ func seed(t *testing.T, client *laraveltest.Client) {
 	t.Helper()
 
 	fake(client)
-	sync(t, client, 3)
+	sync(t, client, 5)
 }
 
 func sync(t *testing.T, client *laraveltest.Client, want int) {
@@ -74,8 +89,8 @@ func TestSyncUpsertsEveryPageAndCountsCategories(t *testing.T) {
 	seed(t, client)
 
 	count, err := model.Query[models.Project]().Count(client.Context())
-	if err != nil || count != 3 {
-		t.Fatalf("projects = %d (%v), want 3", count, err)
+	if err != nil || count != 5 {
+		t.Fatalf("projects = %d (%v), want 5", count, err)
 	}
 
 	category, err := model.Query[models.Category]().WhereEq("value", "filament_plugin").First(client.Context())
@@ -91,7 +106,7 @@ func TestSyncDeletesRowsTheMainSiteDropped(t *testing.T) {
 		"next_after": nil,
 		"categories": labels,
 	}))
-	sync(t, client, 3)
+	sync(t, client, 5)
 
 	client.Travel(time.Hour)
 	sync(t, client, 1)
@@ -158,4 +173,57 @@ func TestUnknownProjectIsNotFound(t *testing.T) {
 
 	client.Get("/en/projects/missing").AssertNotFound()
 	client.Get("/xx/projects").AssertNotFound()
+}
+
+func TestEditorialSectionListsNewestPostsAndFeedsThem(t *testing.T) {
+	client := tests.New(t)
+	seed(t, client)
+
+	client.Get("/en/blog").
+		AssertOK().
+		AssertInertia("Editorial/Index").
+		AssertProp("section", "blog").
+		AssertProp("heading", "Blog").
+		AssertProp("posts.total", 1).
+		AssertProp("posts.data.0.slug", "hello-world")
+	client.Get("/en/articles").AssertOK().AssertProp("posts.total", 0)
+
+	client.Get("/pt_BR/blog/feed").
+		AssertOK().
+		AssertHeader("Content-Type", "application/rss+xml; charset=UTF-8").
+		AssertSee("<link>http://example.com/pt_BR/blog/hello-world</link>").
+		AssertSee("<description>Sobre hello-world</description>")
+}
+
+func TestPostPageShowsItsBodyInTheLocale(t *testing.T) {
+	client := tests.New(t)
+	seed(t, client)
+
+	client.Get("/pt_BR/blog/hello-world").
+		AssertOK().
+		AssertInertia("Projects/Show").
+		AssertProp("section", "blog").
+		AssertProp("content", "<p>Olá</p>").
+		AssertProp("external", "https://github.com/jeffersongoncalves/hello-world")
+}
+
+func TestRowsRedirectToTheirCanonicalSection(t *testing.T) {
+	client := tests.New(t).WithoutRedirects()
+	seed(t, client)
+
+	client.Get("/en/projects/hello-world").AssertStatus(301).AssertRedirect("/en/blog/hello-world")
+	client.Get("/en/articles/laravel-news").AssertStatus(301).AssertRedirect("/en/links/laravel-news")
+	client.Get("/en/links/filament-a").AssertStatus(301).AssertRedirect("/en/projects/filament-a")
+}
+
+func TestLinksGroupsExternalLinksBySection(t *testing.T) {
+	client := tests.New(t)
+	seed(t, client)
+
+	client.Get("/en/links").
+		AssertOK().
+		AssertInertia("Links/Index").
+		AssertProp("sections.0.anchor", "sites").
+		AssertProp("sections.0.items.0.slug", "laravel-news")
+	client.Get("/en/links/laravel-news").AssertOK().AssertProp("external", "https://laravel-news.com").AssertProp("content", "")
 }

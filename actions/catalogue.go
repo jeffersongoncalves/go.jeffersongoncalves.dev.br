@@ -2,6 +2,7 @@ package actions
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"time"
@@ -24,37 +25,50 @@ type exportPage struct {
 }
 
 type exportProject struct {
-	ID             int64             `json:"id"`
-	Slug           string            `json:"slug"`
-	Name           string            `json:"name"`
-	Repo           *string           `json:"repo"`
-	Category       string            `json:"category"`
-	Title          map[string]string `json:"title"`
-	Language       *string           `json:"language"`
-	Topics         []string          `json:"topics"`
-	Versions       []string          `json:"versions"`
-	Stars          int64             `json:"stars"`
-	Downloads      int64             `json:"downloads"`
-	DownloadsLabel *string           `json:"downloads_label"`
-	License        *string           `json:"license"`
-	GithubURL      *string           `json:"github_url"`
-	PackagistURL   *string           `json:"packagist_url"`
-	NpmURL         *string           `json:"npm_url"`
-	DocsURL        *string           `json:"docs_url"`
-	DemoURL        *string           `json:"demo_url"`
-	Featured       bool              `json:"featured"`
-	Mine           bool              `json:"mine"`
-	Indexable      bool              `json:"indexable"`
-	PublishedAt    *time.Time        `json:"published_at"`
+	ID             int64      `json:"id"`
+	Slug           string     `json:"slug"`
+	Name           string     `json:"name"`
+	Repo           *string    `json:"repo"`
+	Category       string     `json:"category"`
+	Title          localized  `json:"title"`
+	Language       *string    `json:"language"`
+	Topics         []string   `json:"topics"`
+	Versions       []string   `json:"versions"`
+	Stars          int64      `json:"stars"`
+	Downloads      int64      `json:"downloads"`
+	DownloadsLabel *string    `json:"downloads_label"`
+	License        *string    `json:"license"`
+	GithubURL      *string    `json:"github_url"`
+	PackagistURL   *string    `json:"packagist_url"`
+	NpmURL         *string    `json:"npm_url"`
+	DocsURL        *string    `json:"docs_url"`
+	DemoURL        *string    `json:"demo_url"`
+	Featured       bool       `json:"featured"`
+	Mine           bool       `json:"mine"`
+	Indexable      bool       `json:"indexable"`
+	PublishedAt    *time.Time `json:"published_at"`
+	Content        localized  `json:"content"`
+}
+
+// localized is a short-locale map that PHP encodes as [] when empty.
+type localized map[string]string
+
+func (l *localized) UnmarshalJSON(data []byte) error {
+	if string(data) == "[]" {
+		*l = localized{}
+		return nil
+	}
+
+	return json.Unmarshal(data, (*map[string]string)(l))
 }
 
 var syncedColumns = []string{
 	"slug", "name", "repo", "category", "title", "language", "topics", "versions", "stars", "downloads",
 	"downloads_label", "license", "github_url", "packagist_url", "npm_url", "docs_url", "demo_url",
-	"featured", "mine", "indexable", "published_at", "synced_at",
+	"featured", "mine", "indexable", "published_at", "content", "synced_at",
 }
 
-// SyncCatalogue pulls every catalogue row from the main site's export API,
+// SyncCatalogue pulls every published row (catalogue, editorial and links) from the main site's export API,
 // upserts it and deletes the rows the main site no longer publishes.
 func SyncCatalogue(ctx context.Context) (int, error) {
 	export := services.From(ctx).Export
@@ -64,7 +78,7 @@ func SyncCatalogue(ctx context.Context) (int, error) {
 	var labels map[string]map[string]string
 
 	for {
-		page, err := export.QueryParam("after", strconv.FormatInt(after, 10)).
+		page, err := export.QueryParam("after", strconv.FormatInt(after, 10)).QueryParam("scope", "all").
 			GetJSON[exportPage](ctx, "/api/export/projects")
 		if err != nil {
 			return total, fmt.Errorf("fetch export page after %d: %w", after, err)
@@ -127,6 +141,7 @@ func upsertProjects(ctx context.Context, rows []exportProject, syncedAt time.Tim
 			Repo:           row.Repo,
 			Category:       row.Category,
 			Title:          db.JSON[map[string]string]{V: row.Title},
+			Content:        &db.JSON[map[string]string]{V: row.Content},
 			Language:       row.Language,
 			Topics:         db.JSON[[]string]{V: row.Topics},
 			Versions:       db.JSON[[]string]{V: row.Versions},

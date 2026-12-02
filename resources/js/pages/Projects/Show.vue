@@ -5,9 +5,17 @@ import Layout from '../../components/Layout.vue';
 import { useI18n } from '../../i18n';
 import type { Category, Project } from '../../types';
 
-const props = defineProps<{ project: Project; categories: Category[]; readme?: string | null }>();
+const props = defineProps<{
+    project: Project;
+    categories: Category[];
+    section: 'projects' | 'articles' | 'news' | 'blog' | 'links';
+    content: string;
+    external: string | null;
+    readme?: string | null;
+}>();
 
-const { t, url, title, categoryLabel, number } = useI18n();
+const { t, url, title, categoryLabel, number, date } = useI18n();
+const isProject = computed(() => props.section === 'projects');
 
 const links = computed(() =>
     [
@@ -26,7 +34,7 @@ function byTopic(topic: string) {
 
 <template>
     <Layout>
-        <Link :href="url('/projects')" class="text-sm text-ink-400 hover:text-amber-400">← {{ t('back') }}</Link>
+        <Link :href="url(`/${section}`)" class="text-sm text-ink-400 hover:text-amber-400">← {{ isProject ? t('back') : t(section) }}</Link>
 
         <header class="mt-6 border-b border-ink-800 pb-8">
             <div class="flex flex-wrap items-center gap-3">
@@ -37,7 +45,20 @@ function byTopic(topic: string) {
             </div>
             <p v-if="title(project)" class="mt-3 max-w-3xl text-lg text-ink-300">{{ title(project) }}</p>
 
-            <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-ink-300">
+            <time v-if="!isProject && project.published_at" :datetime="project.published_at" class="mt-4 block font-mono text-xs text-ink-400">
+                {{ date(project.published_at) }}
+            </time>
+            <a
+                v-if="external"
+                :href="external"
+                target="_blank"
+                rel="noopener"
+                class="mt-6 inline-flex rounded-lg bg-amber-500 px-5 py-2.5 font-medium text-ink-950 hover:bg-amber-400"
+            >
+                {{ t('visit') }} ↗
+            </a>
+
+            <div v-if="isProject" class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-ink-300">
                 <span>★ {{ number(project.stars) }} {{ t('stars') }}</span>
                 <span v-if="project.downloads">↓ {{ project.downloads_label || number(project.downloads) }} {{ t('downloads') }}</span>
                 <span v-if="project.language">{{ project.language }}</span>
@@ -45,7 +66,7 @@ function byTopic(topic: string) {
                 <span v-if="project.versions?.length" class="font-mono text-xs">{{ project.versions.join(' · ') }}</span>
             </div>
 
-            <div v-if="links.length" class="mt-5 flex flex-wrap gap-2">
+            <div v-if="isProject && links.length" class="mt-5 flex flex-wrap gap-2">
                 <a
                     v-for="[label, href] in links"
                     :key="label"
@@ -58,7 +79,7 @@ function byTopic(topic: string) {
                 </a>
             </div>
 
-            <div v-if="project.topics?.length" class="mt-5 flex flex-wrap gap-2">
+            <div v-if="isProject && project.topics?.length" class="mt-5 flex flex-wrap gap-2">
                 <button
                     v-for="topic in project.topics"
                     :key="topic"
@@ -71,13 +92,16 @@ function byTopic(topic: string) {
             </div>
         </header>
 
+        <!-- Body HTML is sanitized by the main site before export. -->
+        <div v-if="content" class="readme mt-10 max-w-3xl" v-html="content" />
+
         <Deferred data="readme">
             <template #fallback>
-                <p class="mt-10 animate-pulse text-ink-400">{{ t('readmeLoading') }}</p>
+                <p v-if="isProject" class="mt-10 animate-pulse text-ink-400">{{ t('readmeLoading') }}</p>
             </template>
             <!-- README HTML is sanitized by the main site before export. -->
             <div v-if="readme" class="readme mt-10 max-w-4xl" v-html="readme" />
-            <p v-else class="mt-10 text-ink-400">{{ t('readmeEmpty') }}</p>
+            <p v-else-if="isProject" class="mt-10 text-ink-400">{{ t('readmeEmpty') }}</p>
         </Deferred>
     </Layout>
 </template>

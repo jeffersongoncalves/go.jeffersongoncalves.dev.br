@@ -2,6 +2,7 @@
 import { Link, router } from '@inertiajs/vue3';
 import { reactive, watch } from 'vue';
 import Layout from '../../components/Layout.vue';
+import Pager from '../../components/Pager.vue';
 import ProjectCard from '../../components/ProjectCard.vue';
 import { useI18n } from '../../i18n';
 import type { Category, Paginator, Project } from '../../types';
@@ -88,26 +89,6 @@ watch(() => [form.cat, form.source, form.sort, form.topic], apply);
         </div>
         <p v-else class="mt-16 text-center text-ink-400">{{ t('noResults') }}</p>
 
-        <nav v-if="projects.last_page > 1" class="mt-10 flex items-center justify-between text-sm">
-            <Link
-                v-if="projects.prev_page_url"
-                :href="projects.prev_page_url"
-                preserve-scroll
-                class="rounded-lg border border-ink-800 px-4 py-2 hover:border-amber-500/50"
-            >
-                ← {{ t('previous') }}
-            </Link>
-            <span v-else />
-            <span class="text-ink-400">{{ t('page', { page: projects.current_page, last: projects.last_page }) }}</span>
-            <Link
-                v-if="projects.next_page_url"
-                :href="projects.next_page_url"
-                preserve-scroll
-                class="rounded-lg border border-ink-800 px-4 py-2 hover:border-amber-500/50"
-            >
-                {{ t('next') }} →
-            </Link>
-            <span v-else />
-        </nav>
+        <Pager :paginator="projects" />
     </Layout>
 </template>

@@ -37,6 +37,14 @@ const en = {
     poweredBy: 'Running on Laravel for {stack}',
     errorTitle: 'Something went wrong',
     notFound: 'Page not found',
+    articles: 'Articles',
+    news: 'News',
+    blog: 'Blog',
+    links: 'Links',
+    feed: 'RSS feed',
+    filterLinks: 'Filter by name…',
+    noPosts: 'Nothing published here yet.',
+    visit: 'Visit',
 };
 
 type Messages = typeof en;
@@ -78,6 +86,14 @@ const messages: Record<Locale, Messages> = {
         poweredBy: 'Rodando em Laravel para {stack}',
         errorTitle: 'Algo deu errado',
         notFound: 'Página não encontrada',
+        articles: 'Artigos',
+        news: 'Notícias',
+        blog: 'Blog',
+        links: 'Links',
+        feed: 'Feed RSS',
+        filterLinks: 'Filtrar por nome…',
+        noPosts: 'Nada publicado aqui ainda.',
+        visit: 'Acessar',
     },
     es: {
         home: 'Inicio',
@@ -114,6 +130,14 @@ const messages: Record<Locale, Messages> = {
         poweredBy: 'Funcionando con Laravel para {stack}',
         errorTitle: 'Algo salió mal',
         notFound: 'Página no encontrada',
+        articles: 'Artículos',
+        news: 'Noticias',
+        blog: 'Blog',
+        links: 'Links',
+        feed: 'Feed RSS',
+        filterLinks: 'Filtrar por nombre…',
+        noPosts: 'Aún no hay nada publicado.',
+        visit: 'Visitar',
     },
     fr: {
         home: 'Accueil',
@@ -150,6 +174,14 @@ const messages: Record<Locale, Messages> = {
         poweredBy: 'Propulsé par Laravel pour {stack}',
         errorTitle: "Une erreur s'est produite",
         notFound: 'Page introuvable',
+        articles: 'Articles',
+        news: 'Actualités',
+        blog: 'Blog',
+        links: 'Liens',
+        feed: 'Flux RSS',
+        filterLinks: 'Filtrer par nom…',
+        noPosts: 'Rien de publié pour le moment.',
+        visit: 'Visiter',
     },
     de: {
         home: 'Start',
@@ -186,6 +218,14 @@ const messages: Record<Locale, Messages> = {
         poweredBy: 'Läuft auf Laravel für {stack}',
         errorTitle: 'Etwas ist schiefgelaufen',
         notFound: 'Seite nicht gefunden',
+        articles: 'Artikel',
+        news: 'News',
+        blog: 'Blog',
+        links: 'Links',
+        feed: 'RSS-Feed',
+        filterLinks: 'Nach Name filtern…',
+        noPosts: 'Hier ist noch nichts veröffentlicht.',
+        visit: 'Besuchen',
     },
 };
 
@@ -220,5 +260,9 @@ export function useI18n() {
         return new Intl.NumberFormat(locale.value.replace('_', '-'), { notation: 'compact' }).format(value);
     }
 
-    return { locale, stack, t, url, title, categoryLabel, number };
+    function date(value: string): string {
+        return new Intl.DateTimeFormat(locale.value.replace('_', '-'), { dateStyle: 'medium' }).format(new Date(value));
+    }
+
+    return { locale, stack, t, url, title, categoryLabel, number, date };
 }

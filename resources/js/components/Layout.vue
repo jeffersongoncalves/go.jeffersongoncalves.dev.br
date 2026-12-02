@@ -7,6 +7,15 @@ import type { Locale, SharedProps } from '../types';
 const page = usePage<SharedProps>();
 const { t, url, stack, locale } = useI18n();
 
+const nav = [
+    ['home', ''],
+    ['projects', '/projects'],
+    ['articles', '/articles'],
+    ['news', '/news'],
+    ['blog', '/blog'],
+    ['links', '/links'],
+] as const;
+
 const section = computed(() => page.url.split('?')[0].split('/')[2] ?? '');
 
 function switchTo(target: Locale): string {
@@ -25,16 +34,17 @@ function switchTo(target: Locale): string {
                     <span class="hidden sm:inline">Jefferson Gonçalves</span>
                     <span class="rounded-full border border-amber-500/40 px-2 py-0.5 font-mono text-[11px] text-amber-400">{{ stack }}</span>
                 </Link>
-                <Link :href="url()" :class="section === '' ? 'text-amber-400' : 'text-ink-300 hover:text-ink-100'" class="text-sm">
-                    {{ t('home') }}
-                </Link>
-                <Link
-                    :href="url('/projects')"
-                    :class="section === 'projects' ? 'text-amber-400' : 'text-ink-300 hover:text-ink-100'"
-                    class="text-sm"
-                >
-                    {{ t('projects') }}
-                </Link>
+                <div class="flex items-center gap-5 overflow-x-auto">
+                    <Link
+                        v-for="[key, path] in nav"
+                        :key="key"
+                        :href="url(path)"
+                        :class="section === path.slice(1) ? 'text-amber-400' : 'text-ink-300 hover:text-ink-100'"
+                        class="text-sm whitespace-nowrap"
+                    >
+                        {{ t(key) }}
+                    </Link>
+                </div>
                 <div class="ml-auto flex items-center gap-1">
                     <Link
                         v-for="code in page.props.locales"

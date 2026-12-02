@@ -8,7 +8,10 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/editorial"
+	"app/handlers/feeds"
 	"app/handlers/home"
+	"app/handlers/links"
 	"app/handlers/projects"
 	"app/models"
 )
@@ -20,6 +23,15 @@ func Web(route *routing.Router, cfg *config.Config) {
 	localized.Get("/", home.Index).Name("home")
 	localized.Get("/projects", projects.Index).Name("projects.index")
 	localized.Get("/projects/{slug}", projects.Show).Name("projects.show")
+
+	for section := range models.EditorialSections {
+		localized.Get("/"+section, editorial.Index).Name(section + ".index")
+		localized.Get("/"+section+"/feed", feeds.Show).Name(section + ".feed")
+		localized.Get("/"+section+"/{slug}", projects.Show).Name(section + ".show")
+	}
+
+	localized.Get("/links", links.Index).Name("links.index")
+	localized.Get("/links/{slug}", projects.Show).Name("links.show")
 
 	route.Fallback(func(*web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)

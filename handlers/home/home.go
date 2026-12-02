@@ -10,7 +10,7 @@ import (
 )
 
 func Index(r *web.Request) *web.Response {
-	featured, err := model.Query[models.Project]().
+	featured, err := models.Catalogue().
 		WhereEq("featured", true).
 		OrderByDesc("stars").
 		OrderBy("id").
@@ -22,10 +22,10 @@ func Index(r *web.Request) *web.Response {
 
 	stats := map[string]int{}
 	for key, query := range map[string]*model.Builder[models.Project]{
-		"total":    model.Query[models.Project](),
-		"mine":     model.Query[models.Project]().WhereEq("mine", true),
-		"filament": model.Query[models.Project]().WhereEq("category", "filament_plugin").WhereEq("mine", true),
-		"laravel":  model.Query[models.Project]().WhereEq("category", "laravel_package").WhereEq("mine", true),
+		"total":    models.Catalogue(),
+		"mine":     models.Catalogue().WhereEq("mine", true),
+		"filament": models.Catalogue().WhereEq("category", "filament_plugin").WhereEq("mine", true),
+		"laravel":  models.Catalogue().WhereEq("category", "laravel_package").WhereEq("mine", true),
 	} {
 		if stats[key], err = query.Count(r); err != nil {
 			return web.Fail(err)

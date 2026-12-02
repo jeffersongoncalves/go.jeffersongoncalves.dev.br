@@ -2,6 +2,7 @@ package projects
 
 import (
 	"context"
+	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
@@ -32,7 +33,7 @@ func Index(r *web.Request) *web.Response {
 	}
 	filters = normalize(filters)
 
-	query := model.Query[models.Project]()
+	query := models.Catalogue()
 	if filters.Cat != "" {
 		query = query.WhereEq("category", filters.Cat)
 	}
@@ -62,7 +63,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	categories, err := model.Query[models.Category]().WhereGt("projects", 0).OrderByDesc("projects").Get(r)
+	categories, err := model.Query[models.Category]().WhereGt("projects", 0).WhereNotIn("value", models.NonCatalogue()).OrderByDesc("projects").Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -88,12 +89,24 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
+	// Each row has one canonical section; /projects/{slug} for an article 301s to /articles/{slug}.
+	locale := r.PathValue("locale")
+	section := models.Section(project.Category)
+	if strings.Split(r.URL.Path, "/")[2] != section {
+		return web.Redirect("/" + locale + "/" + section + "/" + project.Slug).WithStatus(http.StatusMovedPermanently)
+	}
+
 	categories, err := model.Query[models.Category]().Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 
-	head.Merge(r, head.Head{Title: project.Name, Description: description(project, r.PathValue("locale"))})
+	content := ""
+	if project.Content != nil {
+		content = models.Translated(project.Content.V, locale)
+	}
+
+	head.Merge(r, head.Head{Title: project.Name, Description: description(project, locale)})
 	if !project.Indexable {
 		head.Merge(r, head.Head{Robots: "noindex, follow"})
 	}
@@ -101,6 +114,9 @@ func Show(r *web.Request) *web.Response {
 	return inertia.Render("Projects/Show", inertia.Props{
 		"project":    project,
 		"categories": categories,
+		"section":    section,
+		"content":    content,
+		"external":   external(project, section),
 		"readme": inertia.Defer(func(ctx context.Context) (*string, error) {
 			return actions.Readme(ctx, project)
 		}),
@@ -125,13 +141,23 @@ func normalize(f Filters) Filters {
 }
 
 func description(project models.Project, locale string) string {
-	short := strings.ToLower(models.Locale(locale)[:2])
-	if title := project.Title.V[short]; title != "" {
-		return title
-	}
-	if title := project.Title.V["en"]; title != "" {
+	if title := models.Translated(project.Title.V, locale); title != "" {
 		return title
 	}
 
 	return project.Name
+}
+
+// external is the link an editorial or site page points readers to, as the main site picks it.
+func external(project models.Project, section string) *string {
+	if _, editorial := models.EditorialSections[section]; !editorial && project.Category != "website" {
+		return nil
+	}
+	for _, link := range []*string{project.DocsURL, project.DemoURL, project.GithubURL} {
+		if link != nil && *link != "" {
+			return link
+		}
+	}
+
+	return nil
 }
