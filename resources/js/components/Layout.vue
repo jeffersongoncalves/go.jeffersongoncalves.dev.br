@@ -18,7 +18,6 @@ const nav = [
     ['stackNav', '/stack'],
     ['sponsors', '/sponsors'],
     ['about', '/about'],
-    ['mcp', '/developers/mcp'],
 ] as const;
 
 const rest = computed(() => page.url.split('?')[0].split('/').slice(2).join('/'));
@@ -77,6 +76,7 @@ function switchTo(target: Locale): string {
             <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-sm text-ink-400">
                 <span>{{ t('poweredBy') }} · Inertia · Vue</span>
                 <div class="flex items-center gap-4">
+                    <Link :href="url('/developers/mcp')" class="hover:text-ink-200">{{ t('mcp') }}</Link>
                     <Link :href="url('/contact')" class="hover:text-ink-200">{{ t('contact') }}</Link>
                     <Link :href="url('/privacy')" class="hover:text-ink-200">{{ t('privacy') }}</Link>
                     <a :href="page.props.mainUrl" class="text-amber-400 hover:underline">{{ t('mainSite') }} →</a>
