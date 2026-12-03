@@ -14,9 +14,9 @@ Locales: `pt_BR`, `en`, `es`, `fr`, `de`. A bare `/` redirects by `Accept-Langua
 
 ## Data
 
-The site keeps its own SQLite database, a mirror of the main site's catalogue:
+The site keeps its own Postgres database, a mirror of the main site's catalogue. Redis holds the cache and the queue:
 
-- the `sync-projects` tick pulls `GET /api/export/projects` from the main site on boot and then hourly. Rows the main site stops publishing are deleted.
+- the `sync-projects` tick, in the web process, queues a `catalogue.sync` job on boot and then hourly. A `queue:work` process runs it: it pulls `GET /api/export/projects` from the main site and deletes rows the main site stops publishing.
 - READMEs come from `GET /api/export/projects/{slug}/readme`, already sanitized by the main site, and are cached for 24 hours.
 - `projects:sync` runs a sync by hand.
 
@@ -26,6 +26,9 @@ The site keeps its own SQLite database, a mirror of the main site's catalogue:
 | `EXPORT_API_TOKEN` | Bearer token, the same value as the main site's `EXPORT_API_TOKEN` |
 | `APP_KEY` | `./app key:generate --show` |
 | `APP_URL` | `https://go.jeffersongoncalves.dev.br` |
+| `DATABASE_URL` | `postgres://user:secret@host:5432/db` (`DB_*` variables are ignored) |
+| `REDIS_URL` | `redis://:secret@host:6379` (`REDIS_HOST`/`REDIS_PASSWORD` are ignored) |
+| `REDIS_DB`, `REDIS_CACHE_DB` | Queue and cache databases (default `0` and `1`) |
 
 ## Development
 
@@ -38,10 +41,15 @@ go test ./...
 
 ## Docker
 
+One image, two containers with the same environment:
+
 ```shell
 docker build -t go-site .
-docker run -p 8000:8000 -e APP_KEY=... -e APP_URL=... -e EXPORT_API_TOKEN=... -v go-site-storage:/app/storage go-site
+docker run -p 8000:8000 --env-file .env go-site   # migrates, then serves on :8000
+docker run --env-file .env go-site queue:work      # the worker
 ```
+
+With no command the image migrates and serves; any other command runs as an app command (`queue:work`, `projects:sync`...).
 
 ## License
 

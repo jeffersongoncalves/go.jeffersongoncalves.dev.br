@@ -8,17 +8,17 @@ import (
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
-	"go.laravel.com/db/mysql"
 	"go.laravel.com/db/postgres"
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/head"
 	"go.laravel.com/inertia"
+	"go.laravel.com/queue"
 	"go.laravel.com/web"
 
-	"app/actions"
 	"app/commands"
 	"app/database/migrations"
 	"app/database/schema"
+	"app/jobs"
 	"app/models"
 	"app/resources"
 	"app/routes"
@@ -51,19 +51,21 @@ func Options() laravel.Options {
 			},
 		},
 
-		// Postgres/MySQL too: Kronn injects DATABASE_URL for its provisioned database.
-		Drivers:    []db.Driver{sqlite.Driver, postgres.Driver, mysql.Driver},
+		// Production runs Postgres; SQLite only backs the tests.
+		Drivers:    []db.Driver{postgres.Driver, sqlite.Driver},
 		Migrations: migrations.All,
 		Schema:     schema.Dumps,
 
 		Commands: commands.All,
+		Jobs:     jobs.All,
+		// The server only queues the sync; a queue:work container runs it.
 		Ticks: []laravel.Tick{{
 			Name:        "sync-projects",
 			Every:       time.Hour,
 			Immediately: true,
 			When:        func(host laravel.Host) bool { return host.IsServer() },
 			Run: func(ctx context.Context) error {
-				_, err := actions.SyncCatalogue(ctx)
+				_, err := queue.Dispatch(ctx, jobs.SyncCatalogue{})
 				return err
 			},
 		}},

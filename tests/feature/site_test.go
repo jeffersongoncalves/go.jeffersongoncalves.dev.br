@@ -7,8 +7,10 @@ import (
 	"go.laravel.com/httpclienttest"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
+	"go.laravel.com/queue"
 
 	"app/actions"
+	"app/jobs"
 	"app/models"
 	"app/tests"
 )
@@ -124,6 +126,20 @@ func TestSyncUpsertsEveryPageAndCountsCategories(t *testing.T) {
 	category, err := model.Query[models.Category]().WhereEq("value", "filament_plugin").First(client.Context())
 	if err != nil || category.Projects != 2 {
 		t.Fatalf("filament_plugin count = %d (%v), want 2", category.Projects, err)
+	}
+}
+
+func TestQueuedSyncJobMirrorsTheCatalogue(t *testing.T) {
+	client := tests.New(t)
+	fake(client)
+
+	if _, err := queue.Dispatch(client.Context(), jobs.SyncCatalogue{}); err != nil {
+		t.Fatal(err)
+	}
+
+	count, err := model.Query[models.Project]().Count(client.Context())
+	if err != nil || count != 5 {
+		t.Fatalf("projects = %d (%v), want 5", count, err)
 	}
 }
 

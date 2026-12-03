@@ -20,11 +20,12 @@ WORKDIR /app
 COPY --from=binary /out/app ./app
 COPY public ./public
 COPY --from=assets /src/public/build ./public/build
+COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/entrypoint
 RUN mkdir -p storage/logs && chown -R app:app storage
 USER app
-ENV APP_ENV=production APP_DEBUG=false SERVER_HOST=0.0.0.0 SERVER_PORT=8000 \
-    DATABASE_URL=sqlite:storage/database.sqlite SESSION_DRIVER=cookie CACHE_STORE=memory QUEUE_CONNECTION=sync
+# DATABASE_URL (Postgres) and REDIS_URL come from the host.
+ENV APP_ENV=production APP_DEBUG=false LOG_CHANNEL=stderr SERVER_HOST=0.0.0.0 SERVER_PORT=8000 \
+    SESSION_DRIVER=cookie CACHE_STORE=redis QUEUE_CONNECTION=redis
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=3s --start-period=60s --start-interval=2s CMD wget -qO- http://127.0.0.1:8000/up || exit 1
-# The catalogue is a mirror: migrate, then the sync-projects tick refills it on boot.
-CMD ["sh", "-c", "./app migrate --force && exec ./app"]
+HEALTHCHECK --interval=30s --timeout=3s --start-period=60s --start-interval=2s CMD [ -f /tmp/no-http ] || wget -qO- http://127.0.0.1:8000/up || exit 1
+ENTRYPOINT ["entrypoint"]
