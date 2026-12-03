@@ -19,7 +19,6 @@ type SiteData struct {
 	// Copy is the lang/site.php tree per short locale (pt/en/es/fr/de).
 	Copy       map[string]map[string]any `json:"copy"`
 	Stats      map[string]any            `json:"stats"`
-	Stack      []map[string]any          `json:"stack"`
 	Social     map[string]string         `json:"social"`
 	Timeline   []map[string]any          `json:"timeline"`
 	Education  []map[string]any          `json:"education"`

@@ -59,10 +59,6 @@ var siteExport = map[string]any{
 		"contributions": map[string]any{"cells": []int{0, 1, 4}, "total": 900},
 		"cards":         []any{map[string]any{"label_key": "os.repos", "target": 516}},
 	},
-	"stack": []any{map[string]any{
-		"group": "platform", "name": "PHP", "version": "8.x", "packagist": nil, "slug": nil, "author": false,
-		"description": map[string]string{"en": "The language."},
-	}},
 	"social": map[string]string{"sponsors": "https://github.com/sponsors/x", "buymeacoffee": "https://buymeacoffee.com/x", "patreon": "https://patreon.com/x"},
 }
 
@@ -289,7 +285,8 @@ func TestStackShowsItemsWithCopyFallingBackToEnglish(t *testing.T) {
 		AssertInertia("Stack").
 		AssertProp("copy.title", "Tecnologias").
 		AssertProp("copy.sub", "The tools.").
-		AssertProp("items.0.name", "PHP")
+		AssertProp("items.0.name", "Go").
+		AssertProp("items.1.name", "Laravel for Go")
 }
 
 func TestOpenSourceShowsStatsAndTopRepos(t *testing.T) {

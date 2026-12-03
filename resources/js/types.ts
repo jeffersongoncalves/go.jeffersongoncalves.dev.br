@@ -28,11 +28,9 @@ export interface Project {
 export interface StackItem {
     group: string;
     name: string;
-    version: string | null;
-    packagist: string | null;
-    slug: string | null;
-    author: boolean;
-    description: Record<string, string> | null;
+    version: string;
+    url: string;
+    description: Record<string, string>;
 }
 
 export interface SiteStats {
