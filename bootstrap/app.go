@@ -74,7 +74,7 @@ func Options() laravel.Options {
 
 func share(r *web.Request) (inertia.Props, error) {
 	return inertia.Props{
-		"locale":  models.Locale(r.PathValue("locale")),
+		"locale":  models.PathLocale(r.URL.Path),
 		"locales": models.Locales,
 		"mainUrl": services.From(r).MainURL,
 		"stack":   "go",
@@ -85,7 +85,7 @@ func share(r *web.Request) (inertia.Props, error) {
 type htmlLang struct{}
 
 func (htmlLang) Handle(r *web.Request, next web.Next) *web.Response {
-	inertia.ViewData(r, "lang", strings.ReplaceAll(models.Locale(r.PathValue("locale")), "_", "-"))
+	inertia.ViewData(r, "lang", strings.ReplaceAll(models.PathLocale(r.URL.Path), "_", "-"))
 
 	return next(r)
 }

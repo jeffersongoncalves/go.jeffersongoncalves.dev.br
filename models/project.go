@@ -2,6 +2,7 @@ package models
 
 import (
 	"slices"
+	"strings"
 	"time"
 
 	"go.laravel.com/db"
@@ -18,6 +19,11 @@ func Locale(locale string) string {
 	}
 
 	return "en"
+}
+
+// PathLocale returns the locale a URL path starts with, else English.
+func PathLocale(path string) string {
+	return Locale(strings.SplitN(strings.TrimPrefix(path, "/"), "/", 2)[0])
 }
 
 // Project mirrors one catalogue row of the main site, refreshed by projects:sync.

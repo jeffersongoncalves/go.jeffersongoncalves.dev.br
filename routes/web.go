@@ -19,8 +19,13 @@ import (
 func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/", preferredLocale)
 
+	// Literal home routes: a /{locale} pattern also matches /favicon.ico and every other
+	// root file, and its Where miss answers 404 instead of falling through to public/.
+	for _, locale := range models.Locales {
+		route.Get("/"+locale, home.Index)
+	}
+
 	localized := route.Prefix("/{locale}").Where("locale", routing.Matches(strings.Join(models.Locales, "|")))
-	localized.Get("/", home.Index).Name("home")
 	localized.Get("/projects", projects.Index).Name("projects.index")
 	localized.Get("/projects/{slug}", projects.Show).Name("projects.show")
 

@@ -227,3 +227,11 @@ func TestLinksGroupsExternalLinksBySection(t *testing.T) {
 		AssertProp("sections.0.items.0.slug", "laravel-news")
 	client.Get("/en/links/laravel-news").AssertOK().AssertProp("external", "https://laravel-news.com").AssertProp("content", "")
 }
+
+func TestPublicFilesAreServed(t *testing.T) {
+	t.Chdir("../..") // public/ resolves against the working directory
+	client := tests.New(t)
+
+	client.Get("/favicon.ico").AssertOK()
+	client.Get("/favicon-32x32.png").AssertOK()
+}
