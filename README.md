@@ -41,15 +41,12 @@ go test ./...
 
 ## Docker
 
-One image, two containers with the same environment:
-
 ```shell
 docker build -t go-site .
-docker run -p 8000:8000 --env-file .env go-site   # migrates, then serves on :8000
-docker run --env-file .env go-site queue:work      # the worker
+docker run -p 8000:8000 --env-file .env go-site   # migrates, starts a queue worker, serves on :8000
 ```
 
-With no command the image migrates and serves; any other command runs as an app command (`queue:work`, `projects:sync`...).
+With no command the container migrates, runs `queue:work` in the background (restarted if it exits) and serves. Any other command runs as an app command instead (`queue:work`, `projects:sync`...), such as a dedicated worker container.
 
 ## License
 
