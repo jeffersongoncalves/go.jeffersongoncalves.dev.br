@@ -12,7 +12,10 @@ import (
 	"app/handlers/feeds"
 	"app/handlers/home"
 	"app/handlers/links"
+	"app/handlers/opensource"
 	"app/handlers/projects"
+	"app/handlers/sponsors"
+	"app/handlers/stack"
 	"app/models"
 )
 
@@ -37,6 +40,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 	localized.Get("/links", links.Index).Name("links.index")
 	localized.Get("/links/{slug}", projects.Show).Name("links.show")
+
+	localized.Get("/stack", stack.Index).Name("stack")
+	localized.Get("/open-source", opensource.Index).Name("open-source")
+	localized.Get("/sponsors", sponsors.Index).Name("sponsors")
 
 	route.Fallback(func(*web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)

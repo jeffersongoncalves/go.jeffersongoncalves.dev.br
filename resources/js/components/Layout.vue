@@ -14,6 +14,9 @@ const nav = [
     ['news', '/news'],
     ['blog', '/blog'],
     ['links', '/links'],
+    ['openSource', '/open-source'],
+    ['stackNav', '/stack'],
+    ['sponsors', '/sponsors'],
 ] as const;
 
 const section = computed(() => page.url.split('?')[0].split('/')[2] ?? '');

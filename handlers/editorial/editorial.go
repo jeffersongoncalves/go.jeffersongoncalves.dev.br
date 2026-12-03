@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/models"
 )
 
@@ -34,7 +35,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	title, lede := models.Copy(section, r.PathValue("locale"))
+	title, lede := actions.Heading(r, r.PathValue("locale"), section)
 	head.Merge(r, head.Head{Title: title, Description: lede})
 
 	return inertia.Render("Editorial/Index", inertia.Props{

@@ -45,6 +45,9 @@ const en = {
     filterLinks: 'Filter by name…',
     noPosts: 'Nothing published here yet.',
     visit: 'Visit',
+    stackNav: 'Tech',
+    openSource: 'Open Source',
+    sponsors: 'Sponsors',
 };
 
 type Messages = typeof en;
@@ -94,6 +97,9 @@ const messages: Record<Locale, Messages> = {
         filterLinks: 'Filtrar por nome…',
         noPosts: 'Nada publicado aqui ainda.',
         visit: 'Acessar',
+        stackNav: 'Tecnologias',
+        openSource: 'Open Source',
+        sponsors: 'Sponsors',
     },
     es: {
         home: 'Inicio',
@@ -138,6 +144,9 @@ const messages: Record<Locale, Messages> = {
         filterLinks: 'Filtrar por nombre…',
         noPosts: 'Aún no hay nada publicado.',
         visit: 'Visitar',
+        stackNav: 'Tecnologías',
+        openSource: 'Open Source',
+        sponsors: 'Sponsors',
     },
     fr: {
         home: 'Accueil',
@@ -182,6 +191,9 @@ const messages: Record<Locale, Messages> = {
         filterLinks: 'Filtrer par nom…',
         noPosts: 'Rien de publié pour le moment.',
         visit: 'Visiter',
+        stackNav: 'Stack',
+        openSource: 'Open Source',
+        sponsors: 'Sponsors',
     },
     de: {
         home: 'Start',
@@ -226,6 +238,9 @@ const messages: Record<Locale, Messages> = {
         filterLinks: 'Nach Name filtern…',
         noPosts: 'Hier ist noch nichts veröffentlicht.',
         visit: 'Besuchen',
+        stackNav: 'Tech',
+        openSource: 'Open Source',
+        sponsors: 'Sponsoren',
     },
 };
 
@@ -246,9 +261,12 @@ export function useI18n() {
         return `/${locale.value}${path}`;
     }
 
+    function translated(values: Record<string, string> | null | undefined): string {
+        return values?.[locale.value.slice(0, 2)] || values?.en || '';
+    }
+
     function title(project: Project): string {
-        const short = locale.value.slice(0, 2);
-        return project.title?.[short] || project.title?.en || '';
+        return translated(project.title);
     }
 
     function categoryLabel(categories: Category[], value: string): string {
@@ -264,5 +282,5 @@ export function useI18n() {
         return new Intl.DateTimeFormat(locale.value.replace('_', '-'), { dateStyle: 'medium' }).format(new Date(value));
     }
 
-    return { locale, stack, t, url, title, categoryLabel, number, date };
+    return { locale, stack, t, url, translated, title, categoryLabel, number, date };
 }

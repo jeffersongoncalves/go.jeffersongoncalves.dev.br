@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/urls"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/handlers/editorial"
 	"app/models"
 )
@@ -58,7 +59,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	title, lede := models.Copy(section, locale)
+	title, lede := actions.Heading(r, locale, section)
 	feed := rss{Version: "2.0", Atom: "http://www.w3.org/2005/Atom", Channel: channel{
 		Title:       title + " — Jefferson Gonçalves",
 		Link:        urls.To(r, base),

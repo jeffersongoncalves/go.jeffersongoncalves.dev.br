@@ -37,6 +37,33 @@ func link() map[string]any {
 	return row
 }
 
+// siteExport is a trimmed /api/export/site payload; pt lacks stack.sub to exercise the English fallback.
+var siteExport = map[string]any{
+	"copy": map[string]any{
+		"en": map[string]any{
+			"blog":     map[string]any{"title": "Blog", "sub": "Posts I write."},
+			"links":    map[string]any{"title": "Links.", "sub": "Worth following."},
+			"stack":    map[string]any{"title": "Technologies", "sub": "The tools.", "groups": map[string]any{"platform": "Platform"}},
+			"os":       map[string]any{"page_title": "Open Source", "view_all_repos": "View all :count repositories"},
+			"sponsors": map[string]any{"sub": "Fund the work.", "github_sponsors": "GitHub Sponsors"},
+			"nav":      map[string]any{"sponsors": "Sponsors"},
+		},
+		"pt": map[string]any{
+			"stack": map[string]any{"title": "Tecnologias"},
+		},
+	},
+	"stats": map[string]any{
+		"repos": 516, "public_sponsors": 2,
+		"contributions": map[string]any{"cells": []int{0, 1, 4}, "total": 900},
+		"cards":         []any{map[string]any{"label_key": "os.repos", "target": 516}},
+	},
+	"stack": []any{map[string]any{
+		"group": "platform", "name": "PHP", "version": "8.x", "packagist": nil, "slug": nil, "author": false,
+		"description": map[string]string{"en": "The language."},
+	}},
+	"social": map[string]string{"sponsors": "https://github.com/sponsors/x", "buymeacoffee": "https://buymeacoffee.com/x", "patreon": "https://patreon.com/x"},
+}
+
 var labels = map[string]map[string]string{
 	"filament_plugin": {"en": "Filament Plugin", "pt_BR": "Plugin Filament"},
 	"laravel_package": {"en": "Laravel Package", "pt_BR": "Pacote Laravel"},
@@ -62,6 +89,7 @@ func fake(client *laraveltest.Client, afterZero ...httpclienttest.Answer) *httpc
 			"next_after": nil,
 			"categories": labels,
 		})).
+		Respond("main.test/api/export/site", httpclienttest.JSON(siteExport)).
 		Respond("main.test/api/export/projects/*/readme", httpclienttest.JSON(map[string]any{"html": "<h2>Install</h2>"}))
 }
 
@@ -234,4 +262,40 @@ func TestPublicFilesAreServed(t *testing.T) {
 
 	client.Get("/favicon.ico").AssertOK()
 	client.Get("/favicon-32x32.png").AssertOK()
+}
+
+func TestStackShowsItemsWithCopyFallingBackToEnglish(t *testing.T) {
+	client := tests.New(t)
+	seed(t, client)
+
+	client.Get("/pt_BR/stack").
+		AssertOK().
+		AssertInertia("Stack").
+		AssertProp("copy.title", "Tecnologias").
+		AssertProp("copy.sub", "The tools.").
+		AssertProp("items.0.name", "PHP")
+}
+
+func TestOpenSourceShowsStatsAndTopRepos(t *testing.T) {
+	client := tests.New(t)
+	seed(t, client)
+
+	client.Get("/en/open-source").
+		AssertOK().
+		AssertInertia("OpenSource").
+		AssertProp("stats.repos", 516).
+		AssertProp("stats.cards.0.label_key", "os.repos").
+		AssertProp("top.0.slug", "laravel-b").
+		AssertProp("sponsorsUrl", "https://github.com/sponsors/x")
+}
+
+func TestSponsorsListsTheChannels(t *testing.T) {
+	client := tests.New(t)
+	seed(t, client)
+
+	client.Get("/en/sponsors").
+		AssertOK().
+		AssertInertia("Sponsors").
+		AssertProp("publicSponsors", 2).
+		AssertProp("channels.2.url", "https://patreon.com/x")
 }
