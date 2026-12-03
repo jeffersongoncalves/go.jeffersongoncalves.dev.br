@@ -39,6 +39,14 @@ func Options() laravel.Options {
 			m.Web.Append(htmlLang{})
 		},
 		Views: resources.Views,
+		// The host has injected CACHE_STORE=memory and QUEUE_CONNECTION=sync over
+		// the image's values, so production pins both to Redis whenever it is set.
+		Configure: func(cfg *config.Config, env *config.Env) {
+			if cfg.App.Env == config.Production && env.String("REDIS_URL", "") != "" {
+				cfg.Cache.Store = "redis"
+				cfg.Queue.Default = "redis"
+			}
+		},
 		Head: head.Config{
 			Defaults: head.Head{
 				TitleTemplate: "%s · Jefferson Gonçalves",
@@ -58,7 +66,7 @@ func Options() laravel.Options {
 
 		Commands: commands.All,
 		Jobs:     jobs.All,
-		// The server only queues the sync; a queue:work container runs it.
+		// The server only queues the sync; the entrypoint's queue:work runs it.
 		Ticks: []laravel.Tick{{
 			Name:        "sync-projects",
 			Every:       time.Hour,
