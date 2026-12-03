@@ -17,9 +17,16 @@ const nav = [
     ['openSource', '/open-source'],
     ['stackNav', '/stack'],
     ['sponsors', '/sponsors'],
+    ['about', '/about'],
+    ['mcp', '/developers/mcp'],
 ] as const;
 
-const section = computed(() => page.url.split('?')[0].split('/')[2] ?? '');
+const rest = computed(() => page.url.split('?')[0].split('/').slice(2).join('/'));
+
+function active(path: string): boolean {
+    const target = path.slice(1);
+    return target === '' ? rest.value === '' : rest.value === target || rest.value.startsWith(target + '/');
+}
 
 function switchTo(target: Locale): string {
     const [path, query] = page.url.split('?');
@@ -42,7 +49,7 @@ function switchTo(target: Locale): string {
                         v-for="[key, path] in nav"
                         :key="key"
                         :href="url(path)"
-                        :class="section === path.slice(1) ? 'text-amber-400' : 'text-ink-300 hover:text-ink-100'"
+                        :class="active(path) ? 'text-amber-400' : 'text-ink-300 hover:text-ink-100'"
                         class="text-sm whitespace-nowrap"
                     >
                         {{ t(key) }}
@@ -69,7 +76,11 @@ function switchTo(target: Locale): string {
         <footer class="border-t border-ink-800/80">
             <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-sm text-ink-400">
                 <span>{{ t('poweredBy') }} · Inertia · Vue</span>
-                <a :href="page.props.mainUrl" class="text-amber-400 hover:underline">{{ t('mainSite') }} →</a>
+                <div class="flex items-center gap-4">
+                    <Link :href="url('/contact')" class="hover:text-ink-200">{{ t('contact') }}</Link>
+                    <Link :href="url('/privacy')" class="hover:text-ink-200">{{ t('privacy') }}</Link>
+                    <a :href="page.props.mainUrl" class="text-amber-400 hover:underline">{{ t('mainSite') }} →</a>
+                </div>
             </div>
         </footer>
     </div>

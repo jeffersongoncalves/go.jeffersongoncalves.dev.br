@@ -9,6 +9,9 @@ The public side of [jeffersongoncalves.dev.br](https://jeffersongoncalves.dev.br
 - `/{locale}`: home with featured projects and catalogue stats
 - `/{locale}/projects`: the catalogue, with search, category, origin and sort filters and topic chips
 - `/{locale}/projects/{slug}`: a project page; the README loads as a deferred prop
+- `/{locale}/articles`, `/news`, `/blog` (each with `/feed`), `/links`, `/open-source`, `/sponsors`, `/about`, `/contact`: content and copy from the main site's export API
+- `/{locale}/stack` and `/{locale}/privacy`: this port's own stack and privacy policy
+- `/{locale}/developers/mcp`: setup for the MCP server, which runs on the main site only
 
 Locales: `pt_BR`, `en`, `es`, `fr`, `de`. A bare `/` redirects by `Accept-Language`.
 

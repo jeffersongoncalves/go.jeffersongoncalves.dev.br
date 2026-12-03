@@ -8,11 +8,15 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/about"
+	"app/handlers/contact"
 	"app/handlers/editorial"
 	"app/handlers/feeds"
 	"app/handlers/home"
 	"app/handlers/links"
+	"app/handlers/mcp"
 	"app/handlers/opensource"
+	"app/handlers/privacy"
 	"app/handlers/projects"
 	"app/handlers/sponsors"
 	"app/handlers/stack"
@@ -44,6 +48,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 	localized.Get("/stack", stack.Index).Name("stack")
 	localized.Get("/open-source", opensource.Index).Name("open-source")
 	localized.Get("/sponsors", sponsors.Index).Name("sponsors")
+	localized.Get("/about", about.Index).Name("about")
+	localized.Get("/contact", contact.Index).Name("contact")
+	localized.Get("/privacy", privacy.Index).Name("privacy")
+	localized.Get("/developers/mcp", mcp.Index).Name("mcp")
 
 	route.Fallback(func(*web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)

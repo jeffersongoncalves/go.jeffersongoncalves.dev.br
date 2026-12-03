@@ -23,6 +23,8 @@ type SiteData struct {
 	Timeline   []map[string]any          `json:"timeline"`
 	Education  []map[string]any          `json:"education"`
 	Principles []map[string]any          `json:"principles"`
+	// McpBody is the /developers/mcp guide as sanitized HTML per short locale.
+	McpBody map[string]string `json:"mcp_body"`
 }
 
 // Site returns the export, fresh for an hour and served stale for up to a

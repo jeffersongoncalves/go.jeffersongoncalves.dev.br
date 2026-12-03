@@ -43,23 +43,35 @@ func link() map[string]any {
 var siteExport = map[string]any{
 	"copy": map[string]any{
 		"en": map[string]any{
-			"blog":     map[string]any{"title": "Blog", "sub": "Posts I write."},
-			"links":    map[string]any{"title": "Links.", "sub": "Worth following."},
-			"stack":    map[string]any{"title": "Technologies", "sub": "The tools.", "groups": map[string]any{"platform": "Platform"}},
-			"os":       map[string]any{"page_title": "Open Source", "view_all_repos": "View all :count repositories"},
-			"sponsors": map[string]any{"sub": "Fund the work.", "github_sponsors": "GitHub Sponsors"},
-			"nav":      map[string]any{"sponsors": "Sponsors"},
+			"blog":      map[string]any{"title": "Blog", "sub": "Posts I write."},
+			"links":     map[string]any{"title": "Links.", "sub": "Worth following."},
+			"stack":     map[string]any{"title": "Technologies", "sub": "The tools.", "groups": map[string]any{"platform": "Platform"}},
+			"os":        map[string]any{"page_title": "Open Source", "view_all_repos": "View all :count repositories"},
+			"sponsors":  map[string]any{"sub": "Fund the work.", "github_sponsors": "GitHub Sponsors"},
+			"nav":       map[string]any{"sponsors": "Sponsors", "about": "About"},
+			"about":     map[string]any{"title_1": "Jefferson", "intro": "Full Stack for 12 years.", "experience": "experience", "experience_v": "12+ years"},
+			"contact":   map[string]any{"title": "Contact", "sub": "Reach me."},
+			"privacy":   map[string]any{"title": "Privacy policy", "sub": "What is collected.", "sections": []any{map[string]any{"h": "AdSense"}}},
+			"mcp_guide": map[string]any{"title": "MCP Server", "setup_title": "Quick setup"},
 		},
 		"pt": map[string]any{
-			"stack": map[string]any{"title": "Tecnologias"},
+			"stack":   map[string]any{"title": "Tecnologias"},
+			"privacy": map[string]any{"title": "Política de privacidade"},
 		},
 	},
+	"timeline":   []any{map[string]any{"year": "2024", "title": map[string]string{"en": "Lead"}, "stack": []string{"Laravel"}, "parallel": false}},
+	"education":  []any{map[string]any{"period": "2010", "title": map[string]string{"en": "BSc"}, "school": "Uni"}},
+	"principles": []any{map[string]any{"title": map[string]string{"en": "Tests first"}}},
+	"mcp_body":   map[string]string{"en": "<h2>Tools</h2>", "pt": "<h2>Ferramentas</h2>"},
 	"stats": map[string]any{
 		"repos": 516, "public_sponsors": 2,
 		"contributions": map[string]any{"cells": []int{0, 1, 4}, "total": 900},
 		"cards":         []any{map[string]any{"label_key": "os.repos", "target": 516}},
 	},
-	"social": map[string]string{"sponsors": "https://github.com/sponsors/x", "buymeacoffee": "https://buymeacoffee.com/x", "patreon": "https://patreon.com/x"},
+	"social": map[string]string{
+		"sponsors": "https://github.com/sponsors/x", "buymeacoffee": "https://buymeacoffee.com/x", "patreon": "https://patreon.com/x",
+		"email": "me@example.com", "github": "https://github.com/x", "linkedin": "https://linkedin.com/in/x", "mastodon": "https://mastodon.social/@x", "x": "https://x.com/x",
+	},
 }
 
 var labels = map[string]map[string]string{
@@ -311,4 +323,53 @@ func TestSponsorsListsTheChannels(t *testing.T) {
 		AssertInertia("Sponsors").
 		AssertProp("publicSponsors", 2).
 		AssertProp("channels.2.url", "https://patreon.com/x")
+}
+
+func TestAboutShowsTheTrajectory(t *testing.T) {
+	client := tests.New(t)
+	seed(t, client)
+
+	client.Get("/en/about").
+		AssertOK().
+		AssertInertia("About").
+		AssertProp("copy.about.intro", "Full Stack for 12 years.").
+		AssertProp("metadata.2.value", "12+ years").
+		AssertProp("timeline.0.year", "2024").
+		AssertProp("githubUrl", "https://github.com/x")
+}
+
+func TestContactListsTheChannels(t *testing.T) {
+	client := tests.New(t)
+	seed(t, client)
+
+	client.Get("/en/contact").
+		AssertOK().
+		AssertInertia("Contact").
+		AssertProp("email", "me@example.com").
+		AssertProp("social.2.url", "https://x.com/x")
+}
+
+func TestPrivacyDescribesThisPortNotTheMainSite(t *testing.T) {
+	client := tests.New(t)
+	seed(t, client)
+
+	client.Get("/pt_BR/privacy").
+		AssertOK().
+		AssertInertia("Privacy").
+		AssertProp("copy.title", "Política de privacidade").
+		AssertProp("sections.1.h", "Cookies").
+		AssertPropMissing("copy.sections").
+		AssertProp("updated", "Última atualização: 2026-12-03")
+}
+
+func TestMcpGuidePointsAtTheMainSite(t *testing.T) {
+	client := tests.New(t)
+	seed(t, client)
+
+	client.Get("/pt_BR/developers/mcp").
+		AssertOK().
+		AssertInertia("Mcp").
+		AssertProp("copy.title", "MCP Server").
+		AssertProp("endpoint", "https://main.test/mcp").
+		AssertProp("body", "<h2>Ferramentas</h2>")
 }

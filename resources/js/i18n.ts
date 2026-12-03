@@ -48,6 +48,11 @@ const en = {
     stackNav: 'Tech',
     openSource: 'Open Source',
     sponsors: 'Sponsors',
+    about: 'About',
+    mcp: 'MCP',
+    contact: 'Contact',
+    privacy: 'Privacy',
+    mcpNote: 'The MCP server runs on the main site only: this port points your assistant at it.',
 };
 
 type Messages = typeof en;
@@ -100,6 +105,11 @@ const messages: Record<Locale, Messages> = {
         stackNav: 'Tecnologias',
         openSource: 'Open Source',
         sponsors: 'Sponsors',
+        about: 'Sobre',
+        mcp: 'MCP',
+        contact: 'Contato',
+        privacy: 'Privacidade',
+        mcpNote: 'O servidor MCP roda só no site principal: este port aponta o seu assistente para ele.',
     },
     es: {
         home: 'Inicio',
@@ -147,6 +157,11 @@ const messages: Record<Locale, Messages> = {
         stackNav: 'Tecnologías',
         openSource: 'Open Source',
         sponsors: 'Sponsors',
+        about: 'Sobre mí',
+        mcp: 'MCP',
+        contact: 'Contacto',
+        privacy: 'Privacidad',
+        mcpNote: 'El servidor MCP solo funciona en el sitio principal: este port apunta tu asistente hacia él.',
     },
     fr: {
         home: 'Accueil',
@@ -194,6 +209,11 @@ const messages: Record<Locale, Messages> = {
         stackNav: 'Stack',
         openSource: 'Open Source',
         sponsors: 'Sponsors',
+        about: 'À propos',
+        mcp: 'MCP',
+        contact: 'Contact',
+        privacy: 'Confidentialité',
+        mcpNote: "Le serveur MCP ne tourne que sur le site principal : ce port y dirige votre assistant.",
     },
     de: {
         home: 'Start',
@@ -241,6 +261,11 @@ const messages: Record<Locale, Messages> = {
         stackNav: 'Tech',
         openSource: 'Open Source',
         sponsors: 'Sponsoren',
+        about: 'Über mich',
+        mcp: 'MCP',
+        contact: 'Kontakt',
+        privacy: 'Datenschutz',
+        mcpNote: 'Der MCP-Server läuft nur auf der Hauptseite: dieser Port verweist Ihren Assistenten dorthin.',
     },
 };
 
