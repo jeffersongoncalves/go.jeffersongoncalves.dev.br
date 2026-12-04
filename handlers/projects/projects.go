@@ -107,6 +107,9 @@ func Show(r *web.Request) *web.Response {
 	}
 
 	head.Merge(r, head.Head{Title: project.Name, Description: description(project, locale)})
+	if !project.Indexable {
+		head.Merge(r, head.Head{Robots: "noindex, nofollow"})
+	}
 
 	return inertia.Render("Projects/Show", inertia.Props{
 		"project":    project,

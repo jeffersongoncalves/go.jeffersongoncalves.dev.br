@@ -300,7 +300,9 @@ func TestPagesCanonicalizeToTheMainSiteAndStayOutOfTheIndex(t *testing.T) {
 		AssertSee(`name="robots" content="noindex, follow">`)
 	client.Get("/en/projects/filament-a").
 		AssertOK().
-		AssertSee(`rel="canonical" href="https://main.test/en/projects/filament-a">`)
+		AssertSee(`rel="canonical" href="https://main.test/en/projects/filament-a">`).
+		AssertSee(`name="robots" content="noindex, follow">`)
+	client.Get("/en/projects/laravel-b").AssertOK().AssertSee(`name="robots" content="noindex, nofollow">`)
 }
 
 func TestLegacyUrlsRedirectToThePreferredLocale(t *testing.T) {
