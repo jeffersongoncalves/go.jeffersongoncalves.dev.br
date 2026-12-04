@@ -2,6 +2,7 @@ package routes
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 
 	"go.laravel.com/config"
@@ -14,17 +15,28 @@ import (
 	"app/handlers/feeds"
 	"app/handlers/home"
 	"app/handlers/links"
+	"app/handlers/llms"
 	"app/handlers/mcp"
 	"app/handlers/opensource"
 	"app/handlers/privacy"
 	"app/handlers/projects"
+	"app/handlers/sitemap"
 	"app/handlers/sponsors"
 	"app/handlers/stack"
 	"app/models"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
-	route.Get("/", preferredLocale)
+	route.Get("/", func(r *web.Request) *web.Response {
+		return web.Redirect("/"+preferredLocale(r)).WithHeader("Vary", "Accept-Language")
+	})
+	route.Get("/sitemap.xml", sitemap.Index)
+	route.Get("/llms.txt", llms.Index)
+
+	// Pre-i18n URLs still linked from elsewhere 301 to their locale-prefixed page, query kept.
+	for _, path := range legacyPaths {
+		route.Get(path, legacy)
+	}
 
 	// Literal home routes: a /{locale} pattern also matches /favicon.ico and every other
 	// root file, and its Where miss answers 404 instead of falling through to public/.
@@ -53,21 +65,43 @@ func Web(route *routing.Router, cfg *config.Config) {
 	localized.Get("/privacy", privacy.Index).Name("privacy")
 	localized.Get("/developers/mcp", mcp.Index).Name("mcp")
 
-	route.Fallback(func(*web.Request) *web.Response {
+	// A legacy /{section}/{slug} pattern would conflict with /{locale}/{section}, so those land here.
+	route.Fallback(func(r *web.Request) *web.Response {
+		if parts := strings.Split(r.URL.Path, "/"); len(parts) == 3 && parts[2] != "" && slices.Contains(legacySections, parts[1]) {
+			return legacy(r)
+		}
+
 		return web.Abort(http.StatusNotFound)
 	})
 }
 
-// preferredLocale sends a bare / to the first Accept-Language the site serves, else English.
-func preferredLocale(r *web.Request) *web.Response {
+var (
+	legacyPaths = []string{
+		"/about", "/projects", "/articles", "/articles/feed", "/news", "/news/feed", "/blog", "/blog/feed",
+		"/links", "/open-source", "/stack", "/sponsors", "/developers/mcp", "/privacy", "/contact",
+	}
+	legacySections = []string{"projects", "articles", "news", "blog", "links"}
+)
+
+func legacy(r *web.Request) *web.Response {
+	target := "/" + preferredLocale(r) + r.URL.Path
+	if r.URL.RawQuery != "" {
+		target += "?" + r.URL.RawQuery
+	}
+
+	return web.Redirect(target).WithStatus(http.StatusMovedPermanently).WithHeader("Vary", "Accept-Language")
+}
+
+// preferredLocale is the first Accept-Language the site serves, else English.
+func preferredLocale(r *web.Request) string {
 	for _, part := range strings.Split(r.Header.Get("Accept-Language"), ",") {
 		tag := strings.ToLower(strings.TrimSpace(strings.SplitN(part, ";", 2)[0]))
 		for _, locale := range models.Locales {
 			if tag == strings.ToLower(strings.ReplaceAll(locale, "_", "-")) || strings.SplitN(tag, "-", 2)[0] == strings.ToLower(locale[:2]) {
-				return web.Redirect("/" + locale)
+				return locale
 			}
 		}
 	}
 
-	return web.Redirect("/en")
+	return "en"
 }

@@ -12,8 +12,11 @@ The public side of [jeffersongoncalves.dev.br](https://jeffersongoncalves.dev.br
 - `/{locale}/articles`, `/news`, `/blog` (each with `/feed`), `/links`, `/open-source`, `/sponsors`, `/about`, `/contact`: content and copy from the main site's export API
 - `/{locale}/stack` and `/{locale}/privacy`: this port's own stack and privacy policy
 - `/{locale}/developers/mcp`: setup for the MCP server, which runs on the main site only
+- `/sitemap.xml` (hreflang alternates), `/llms.txt` and `/robots.txt` (no AI training)
 
-Locales: `pt_BR`, `en`, `es`, `fr`, `de`. A bare `/` redirects by `Accept-Language`.
+Locales: `pt_BR`, `en`, `es`, `fr`, `de`. A bare `/` redirects by `Accept-Language`, and pre-i18n URLs such as `/about` or `/blog/{slug}` 301 to the same page in the preferred locale.
+
+Every page is `noindex, follow`, with its canonical on the main site, so search engines index only jeffersongoncalves.dev.br.
 
 ## Data
 

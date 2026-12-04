@@ -2,6 +2,7 @@ package bootstrap
 
 import (
 	"context"
+	"net/url"
 	"strings"
 	"time"
 
@@ -37,6 +38,7 @@ func Options() laravel.Options {
 				ErrorPage: "Error",
 			})
 			m.Web.Append(htmlLang{})
+			m.Web.Append(mainCanonical{})
 		},
 		Views: resources.Views,
 		// The host has injected CACHE_STORE=memory and QUEUE_CONNECTION=sync over
@@ -48,9 +50,10 @@ func Options() laravel.Options {
 			}
 		},
 		Head: head.Config{
+			// The port mirrors the main site, so search engines index only the main site.
 			Defaults: head.Head{
 				TitleTemplate: "%s · Jefferson Gonçalves",
-				Canonical:     head.CurrentURL("page"),
+				Robots:        "noindex, follow",
 				Type:          "website",
 				SiteName:      "Jefferson Gonçalves",
 			},
@@ -96,6 +99,20 @@ type htmlLang struct{}
 
 func (htmlLang) Handle(r *web.Request, next web.Next) *web.Response {
 	inertia.ViewData(r, "lang", strings.ReplaceAll(models.PathLocale(r.URL.Path), "_", "-"))
+
+	return next(r)
+}
+
+// mainCanonical points every page's canonical at the same page on the main site,
+// keeping only the page number so paginated listings stay distinct.
+type mainCanonical struct{}
+
+func (mainCanonical) Handle(r *web.Request, next web.Next) *web.Response {
+	target := strings.TrimRight(services.From(r).MainURL, "/") + r.URL.Path
+	if page := r.URL.Query().Get("page"); page != "" {
+		target += "?" + url.Values{"page": {page}}.Encode()
+	}
+	head.Merge(r, head.Head{Canonical: head.CanonicalURL(target)})
 
 	return next(r)
 }

@@ -224,6 +224,7 @@ func TestUnknownProjectIsNotFound(t *testing.T) {
 	client := tests.New(t)
 
 	client.Get("/en/projects/missing").AssertNotFound()
+	client.Get("/en/projects/feed").AssertNotFound()
 	client.Get("/xx/projects").AssertNotFound()
 }
 
@@ -242,7 +243,7 @@ func TestEditorialSectionListsNewestPostsAndFeedsThem(t *testing.T) {
 
 	client.Get("/pt_BR/blog/feed").
 		AssertOK().
-		AssertHeader("Content-Type", "application/rss+xml; charset=UTF-8").
+		AssertHeader("Content-Type", "application/rss+xml; charset=utf-8").
 		AssertSee("<link>http://example.com/pt_BR/blog/hello-world</link>").
 		AssertSee("<description>Sobre hello-world</description>")
 }
@@ -286,6 +287,55 @@ func TestPublicFilesAreServed(t *testing.T) {
 
 	client.Get("/favicon.ico").AssertOK()
 	client.Get("/favicon-32x32.png").AssertOK()
+	client.Get("/robots.txt").AssertOK().AssertSee("ai-train=no").AssertDontSee("Sitemap:")
+}
+
+func TestPagesCanonicalizeToTheMainSiteAndStayOutOfTheIndex(t *testing.T) {
+	client := tests.New(t)
+	seed(t, client)
+
+	client.Get("/en/blog?page=2&sort=x").
+		AssertOK().
+		AssertSee(`rel="canonical" href="https://main.test/en/blog?page=2">`).
+		AssertSee(`name="robots" content="noindex, follow">`)
+	client.Get("/en/projects/filament-a").
+		AssertOK().
+		AssertSee(`rel="canonical" href="https://main.test/en/projects/filament-a">`)
+}
+
+func TestLegacyUrlsRedirectToThePreferredLocale(t *testing.T) {
+	client := tests.New(t).WithoutRedirects()
+
+	client.WithHeader("Accept-Language", "de-DE").Get("/projects?cat=x").
+		AssertStatus(301).
+		AssertRedirect("/de/projects?cat=x").
+		AssertHeader("Vary", "Accept-Language")
+	tests.New(t).WithoutRedirects().Get("/blog/hello-world").AssertStatus(301).AssertRedirect("/en/blog/hello-world")
+	tests.New(t).WithoutRedirects().Get("/developers/mcp").AssertStatus(301).AssertRedirect("/en/developers/mcp")
+}
+
+func TestSitemapListsEveryLocaleWithAlternates(t *testing.T) {
+	client := tests.New(t)
+	seed(t, client)
+
+	client.Get("/sitemap.xml").
+		AssertOK().
+		AssertHeader("Content-Type", "application/xml; charset=utf-8").
+		AssertSee("<loc>http://example.com/fr/privacy</loc>").
+		AssertSee(`hreflang="pt-BR" href="http://example.com/pt_BR/projects/filament-a"`).
+		AssertSee(`hreflang="x-default" href="http://example.com/en/blog/hello-world"`).
+		AssertDontSee("laravel-b")
+}
+
+func TestLlmsTxtMapsTheSite(t *testing.T) {
+	client := tests.New(t)
+	seed(t, client)
+
+	client.Get("/llms.txt").
+		AssertOK().
+		AssertSee("- [Projects](http://example.com/en/projects): searchable catalogue").
+		AssertSee("## Open Source Projects\n- [filament-a](http://example.com/en/projects/filament-a): About filament-a").
+		AssertSee("## Blog\n- [hello-world](http://example.com/en/blog/hello-world): About hello-world")
 }
 
 func TestStackShowsItemsWithCopyFallingBackToEnglish(t *testing.T) {

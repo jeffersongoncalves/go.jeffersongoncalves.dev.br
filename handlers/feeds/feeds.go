@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"go.laravel.com/model"
 	"go.laravel.com/urls"
 	"go.laravel.com/web"
 
@@ -54,7 +55,13 @@ func Show(r *web.Request) *web.Response {
 	section := editorial.Section(r)
 	base := "/" + locale + "/" + section
 
-	posts, err := editorial.Newest(section).Limit(50).Get(r)
+	posts, err := model.Query[models.Project]().
+		WhereEq("category", models.EditorialSections[section]).
+		OrderByRaw("published_at is null").
+		OrderByDesc("published_at").
+		OrderByDesc("id").
+		Limit(50).
+		Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -89,5 +96,5 @@ func Show(r *web.Request) *web.Response {
 
 	return web.Text(xml.Header+string(body)).
 		WithStatus(http.StatusOK).
-		WithHeader("Content-Type", "application/rss+xml; charset=UTF-8")
+		WithHeader("Content-Type", "application/rss+xml; charset=utf-8")
 }
